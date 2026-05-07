@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Skin Analyzer Pro</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #eaf6ff, #ffffff);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 35px 15px;
+    }
+
+    .dot {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background: #0d7cff;
+      border-radius: 50%;
+      opacity: 0.18;
+      animation: float 7s infinite ease-in-out;
+      z-index: 0;
+    }
+
+    .dot:nth-child(1) { top: 15%; left: 18%; }
+    .dot:nth-child(2) { top: 30%; right: 20%; }
+    .dot:nth-child(3) { bottom: 22%; left: 25%; }
+    .dot:nth-child(4) { bottom: 18%; right: 18%; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-25px); }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 650px;
+      background: white;
+      border-radius: 26px;
+      padding: 36px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.12);
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 28px;
+      font-size: 16px;
+    }
+
+    .camera-box {
+      background: #f4f8ff;
+      border: 2px dashed #8bbcff;
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .camera-box h2,
+    .questions h2 {
+      margin-top: 0;
+      text-align: center;
+      font-size: 26px;
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    button,
+    .upload-btn {
+      background: #0d7cff;
+      color: white;
+      border: none;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    button:hover,
+    .upload-btn:hover {
+      background: #075ec2;
+      transform: translateY(-2px);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    video,
+    #preview {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      border-radius: 14px;
+      display: none;
+      margin-top: 15px;
+      border: 1px solid #d8e5ff;
+      background: white;
+    }
+
+    canvas {
+      display: none;
+    }
+
+    .preview-placeholder {
+      width: 100%;
+      height: 260px;
+      border-radius: 14px;
+      border: 1px solid #d8e5ff;
+      background: #eef4ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #666;
+      font-weight: bold;
+      margin-top: 15px;
+    }
+
+    .questions label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    select {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+
+    .scan-btn {
+      width: 100%;
+      margin-top: 24px;
+      padding: 15px;
+      font-size: 17px;
+    }
+
+    .result {
+      display: none;
+      margin-top: 32px;
+    }
+
+    .score {
+      font-size: 44px;
+      font-weight: bold;
+      color: #0d7cff;
+      margin: 10px 0;
+    }
+
+    .tags span {
+      display: inline-block;
+      background: #e9efff;
+      padding: 9px 14px;
+      border-radius: 20px;
+      margin: 5px;
+      font-weight: bold;
+    }
+
+    .reason-card {
+      background: #f8fbff;
+      border-left: 5px solid #0d7cff;
+      padding: 18px;
+      border-radius: 14px;
+      margin-top: 18px;
+      line-height: 1.45;
+    }
+
+    .reason-card h3 {
+      margin-top: 0;
+    }
+
+    .note {
+      text-align: center;
+      color: #777;
+      font-size: 13px;
+      margin-top: 28px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="dot"></div>
+  <div class="dot"></div>
+  <div class="dot"></div>
+  <div class="dot"></div>
+
+  <div class="container">
+    <h1>AI Skin Analyzer Pro</h1>
+    <p class="subtitle">
+      Simulated AI analysis based on your image and quick skin questions.
+    </p>
+
+    <div class="camera-box">
+      <h2>Choose Image</h2>
+
+      <div class="btn-row">
+        <button onclick="startCamera()">Take Picture</button>
+
+        <label class="upload-btn">
+          Upload Photo
+          <input type="file" accept="image/*" onchange="uploadImage(event)">
+        </label>
+      </div>
+
+      <div id="placeholder" class="preview-placeholder">
+        Skin preview will appear here
+      </div>
+
+      <video id="video" autoplay playsinline></video>
+      <canvas id="canvas"></canvas>
+      <img id="preview" alt="Skin preview">
+    </div>
+
+    <div class="questions">
+      <h2>Quick Questions</h2>
+
+      <label>What is your skin type?</label>
+      <select id="skinType">
+        <option>Dry</option>
+        <option>Oily</option>
+        <option>Combination</option>
+        <option>Normal</option>
+        <option>Sensitive</option>
+      </select>
+
+      <label>How often do you get acne?</label>
+      <select id="acneLevel">
+        <option>Rarely</option>
+        <option>Sometimes</option>
+        <option>Often</option>
+      </select>
+
+      <label>Do you notice redness or irritation?</label>
+      <select id="redness">
+        <option>No</option>
+        <option>Sometimes</option>
+        <option>Yes</option>
+      </select>
+
+      <button class="scan-btn" onclick="analyzeSkin()">Start AI Scan</button>
+    </div>
+
+    <div class="result" id="result">
+      <h2>Your Skin Score</h2>
+      <div class="score" id="score">--/100</div>
+
+      <div class="tags" id="tags"></div>
+
+      <div class="reason-card">
+        <h3>Why this result?</h3>
+        <p id="reasonText"></p>
+      </div>
+
+      <div class="reason-card">
+        <h3>Recommended Care</h3>
+        <ul id="recommendations"></ul>
+      </div>
+    </div>
+
+    <p class="note">
+      Educational project only. This is not medical advice.
+    </p>
+  </div>
+
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const preview = document.getElementById("preview");
+    const placeholder = document.getElementById("placeholder");
+
+    function startCamera() {
+      navigator.mediaDevices.getUserMedia({ video: true })
+        .then(function(stream) {
+          video.srcObject = stream;
+          video.style.display = "block";
+          preview.style.display = "none";
+          placeholder.style.display = "none";
+
+          setTimeout(function() {
+            takePicture();
+          }, 1600);
+        })
+        .catch(function() {
+          alert("Camera access was blocked. Please allow camera permission or use Upload Photo.");
+        });
+    }
+
+    function takePicture() {
+      if (!video.srcObject) return;
+
+      const context = canvas.getContext("2d");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      preview.src = canvas.toDataURL("image/png");
+      preview.style.display = "block";
+      video.style.display = "none";
+      placeholder.style.display = "none";
+
+      video.srcObject.getTracks().forEach(track => track.stop());
+    }
+
+    function uploadImage(event) {
+      const file = event.target.files[0];
+
+      if (!file) return;
+
+      preview.src = URL.createObjectURL(file);
+      preview.onload = function() {
+        preview.style.display = "block";
+        video.style.display = "none";
+        placeholder.style.display = "none";
+      };
+    }
+
+    function analyzeSkin() {
+      const skin = document.getElementById("skinType").value;
+      const acne = document.getElementById("acneLevel").value;
+      const redness = document.getElementById("redness").value;
+
+      const result = document.getElementById("result");
+      const scoreBox = document.getElementById("score");
+
+      result.style.display = "block";
+      scoreBox.innerText = "Analyzing...";
+
+      setTimeout(function() {
+        let score = 90;
+
+        if (skin === "Dry") score -= 12;
+        if (skin === "Sensitive") score -= 15;
+        if (skin === "Oily") score -= 8;
+        if (skin === "Combination") score -= 6;
+
+        if (acne === "Sometimes") score -= 12;
+        if (acne === "Often") score -= 22;
+
+        if (redness === "Sometimes") score -= 9;
+        if (redness === "Yes") score -= 17;
+
+        scoreBox.innerText = score + "/100";
+
+        document.getElementById("tags").innerHTML = `
+          <span>Skin: ${skin}</span>
+          <span>Acne: ${acne}</span>
+          <span>Redness: ${redness}</span>
+        `;
+
+        document.getElementById("reasonText").innerText =
+          `This result is calculated using your selected skin type, acne level, and redness level. ` +
+          `${skin} skin may need special care depending on hydration, oil balance, and sensitivity. ` +
+          `Acne and redness can reduce the score because they may suggest irritation, inflammation, or skin barrier stress.`;
+
+        document.getElementById("recommendations").innerHTML = `
+          <li>Use a gentle cleanser every day.</li>
+          <li>Apply moisturizer to support your skin barrier.</li>
+          <li>Use SPF 30 or higher every morning.</li>
+          <li>Try niacinamide for redness and oil control.</li>
+          <li>For acne, consider salicylic acid or benzoyl peroxide.</li>
+          <li>Visit a dermatologist if symptoms are severe or painful.</li>
+        `;
+
+        result.scrollIntoView({ behavior: "smooth" });
+      }, 1200);
+    }
+  </script>
+</body>
+</html>
